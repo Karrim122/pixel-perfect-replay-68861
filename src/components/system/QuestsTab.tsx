@@ -2,17 +2,15 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import { Check } from "lucide-react";
 import { buzz, useSystem } from "@/lib/store";
-import { baseDifficultyForDiff, completeDailyQuest, completeWeeklyQuest, dailyQuestStreakFor, isWeeklyQuestScheduled, moveItem, questManaCost, resolveDifficulty, startDailyQuest, startWeeklyQuest, uid, useLabHelp, type Attr, type BaseDifficulty, type CyberSkill } from "@/lib/system";
+import { baseDifficultyForDiff, completeWeeklyQuest, isWeeklyQuestScheduled, moveItem, questManaCost, resolveDifficulty, startWeeklyQuest, uid, useLabHelp, type Attr, type BaseDifficulty, type CyberSkill } from "@/lib/system";
 import { playSound } from "@/lib/sound";
-import { AddIconButton, BaseDifficultyPicker, DiffBadge, ItemOptionsMenu, Panel, SkillPicker, StreakBadge, SysButton, inputCls } from "./ui";
+import { BaseDifficultyPicker, DiffBadge, ItemOptionsMenu, Panel, SkillPicker, SysButton, inputCls } from "./ui";
 import { cn } from "@/lib/utils";
 
 export function QuestsTab() {
   const { state, act } = useSystem();
-  const dailyStreak = dailyQuestStreakFor(state);
   const todayQuests = state.weeklyQuests.filter((quest) => isWeeklyQuestScheduled(quest, state.lastDay));
   const [open, setOpen] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
   const [editingWeeklyId, setEditingWeeklyId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -23,7 +21,7 @@ export function QuestsTab() {
   const [focusMinutes, setFocusMinutes] = useState("");
 
   const closeEditor = () => {
-    setOpen(false); setEditingId(null); setEditingWeeklyId(null); setName(""); setDescription("");
+    setOpen(false); setEditingWeeklyId(null); setName(""); setDescription("");
     setBaseDifficulty("Easy"); setAttrs(["agility"]); setReminder(""); setSkillIds(["security"]); setFocusMinutes("");
   };
 
@@ -32,39 +30,21 @@ export function QuestsTab() {
     if (!name.trim() || !attrs.length) return;
     act((s) => {
       const diff = resolveDifficulty(baseDifficulty, s.level);
-      const quest = editingId ? s.dailyQuests.find((item) => item.id === editingId) : undefined;
       const weeklyQuest = editingWeeklyId ? s.weeklyQuests.find((item) => item.id === editingWeeklyId) : undefined;
       const values = { name: name.trim(), description: description.trim() || undefined, diff, baseDifficulty, attrs, skillIds, focusMinutes: focusMinutes ? Number(focusMinutes) : undefined, reminder: reminder || undefined };
       if (weeklyQuest) Object.assign(weeklyQuest, values);
-      else if (quest) Object.assign(quest, values);
-      else s.dailyQuests.push({ id: uid(), ...values, focusMinutes: Number(focusMinutes) || 25, doneDate: null });
+      else s.weeklyQuests.push({ id: uid(), ...values, daysOfWeek: [new Date(`${s.lastDay}T00:00:00`).getDay()], doneDates: [], rewardedDates: [] });
     });
     if (reminder && typeof Notification !== "undefined" && Notification.permission === "default") Notification.requestPermission();
     closeEditor();
   };
 
-  const editDaily = (id: string) => {
-    const quest = state.dailyQuests.find((item) => item.id === id);
-    if (!quest) return;
-    setEditingId(id); setEditingWeeklyId(null); setName(quest.name); setDescription(quest.description ?? "");
-    setBaseDifficulty(quest.baseDifficulty ?? baseDifficultyForDiff(quest.diff, state.level));
-    setAttrs(quest.attrs); setSkillIds(quest.skillIds ?? (quest.skillId ? [quest.skillId] : ["security"])); setFocusMinutes(String(quest.focusMinutes ?? 25)); setReminder(quest.reminder ?? ""); setOpen(true);
-  };
-
   const editWeekly = (id: string) => {
     const quest = state.weeklyQuests.find((item) => item.id === id);
     if (!quest) return;
-    setEditingId(null); setEditingWeeklyId(id); setName(quest.name); setDescription(quest.description ?? "");
+    setEditingWeeklyId(id); setName(quest.name); setDescription(quest.description ?? "");
     setBaseDifficulty(quest.baseDifficulty ?? baseDifficultyForDiff(quest.diff, state.level));
     setAttrs(quest.attrs); setSkillIds(quest.skillIds ?? (quest.skillId ? [quest.skillId] : ["security"])); setFocusMinutes(String(quest.focusMinutes ?? 25)); setReminder(quest.reminder ?? ""); setOpen(true);
-  };
-
-  const completeDaily = (id: string) => {
-    const quest = state.dailyQuests.find((item) => item.id === id);
-    if (!quest) return;
-    buzz();
-    if (!quest.startedAt) act((s, alerts) => { startDailyQuest(s, id, alerts); });
-    else { playSound("done"); act((s, alerts) => completeDailyQuest(s, id, alerts)); }
   };
 
   const completeWeekly = (id: string) => {
@@ -77,31 +57,6 @@ export function QuestsTab() {
 
   return (
     <div className="space-y-4">
-      <Panel title="Daily Quests" actions={<div className="flex items-center gap-2"><StreakBadge count={dailyStreak} completedToday={state.dailyQuestStreakDate === state.lastDay} label={`${dailyStreak} day streak clearing every Daily quest`} /><AddIconButton label="Add daily quest" onClick={() => { setEditingId(null); setEditingWeeklyId(null); setName(""); setDescription(""); setBaseDifficulty("Easy"); setAttrs(["agility"]); setSkillIds(["security"]); setFocusMinutes("25"); setReminder(""); setOpen(true); }} /></div>}>
-        <ul className="space-y-3">
-          {state.dailyQuests.map((quest, index) => {
-            const done = quest.doneDate === state.lastDay;
-            return (
-              <li key={quest.id} className="flex items-center gap-2 border-b border-border/40 pb-3">
-                <button disabled={done} onClick={() => completeDaily(quest.id)} aria-label={done ? `Completed ${quest.name}` : quest.startedAt ? `Clear quest ${quest.name}` : `Start quest ${quest.name}`}
-                  className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-md border disabled:cursor-default", done ? "border-success bg-success/20 text-success" : "border-primary/60 text-primary")}>
-                  {done ? <Check className="h-4 w-4" /> : !quest.startedAt && <span className="text-[9px] font-bold">START</span>}
-                </button>
-                <div className="min-w-0 flex-1 pr-3">
-                  <p className={cn("truncate text-base", done && "text-muted-foreground line-through")}>{quest.name}</p>
-                  {quest.description && <p className="text-xs text-muted-foreground">{quest.description}</p>}
-                  {quest.startedAt && !done && <button type="button" className="mt-1 font-mono text-[9px] uppercase text-destructive" onClick={() => act((s, alerts) => useLabHelp(s, quest.id, alerts))}>Get help · HP cost</button>}
-                </div>
-                <ItemOptionsMenu itemName={quest.name} info={`${quest.description || "No description."}\nRank: ${quest.diff}${quest.reminder ? `\nReminder: ${quest.reminder}` : ""}`} onEdit={() => editDaily(quest.id)} canMoveUp={index > 0} canMoveDown={index < state.dailyQuests.length - 1}
-                  onMoveUp={() => act((s) => moveItem(s.dailyQuests, quest.id, state.dailyQuests[index - 1]!.id))}
-                  onMoveDown={() => act((s) => moveItem(s.dailyQuests, quest.id, state.dailyQuests[index + 1]!.id))}
-                  onDelete={() => act((s) => { s.dailyQuests = s.dailyQuests.filter((item) => item.id !== quest.id); })} />
-              </li>
-            );
-          })}
-        </ul>
-      </Panel>
-
       <Panel title="Today's target">
         {todayQuests.length === 0 ? (
           <p className="font-mono text-xs text-muted-foreground">No weekly quests are scheduled for today.</p>
@@ -136,9 +91,9 @@ export function QuestsTab() {
 
       {open && createPortal(
         <div className="fixed inset-0 z-[100] flex items-end bg-background/80 backdrop-blur-md" onClick={closeEditor}>
-          <form role="dialog" aria-modal="true" aria-label={editingId || editingWeeklyId ? "Edit quest" : "Create daily quest"} onClick={(event) => event.stopPropagation()} onSubmit={save}
+          <form role="dialog" aria-modal="true" aria-label={editingWeeklyId ? "Edit recurring quest" : "Create recurring quest"} onClick={(event) => event.stopPropagation()} onSubmit={save}
             className="sys-panel mx-auto max-h-[90dvh] w-full max-w-sm space-y-2 overflow-y-auto p-4 animate-in slide-in-from-bottom">
-            <h3 className="font-mono text-xs uppercase tracking-[0.3em] text-primary">{editingWeeklyId ? "Edit Recurring Quest" : editingId ? "Edit Daily Quest" : "New Daily Quest"}</h3>
+            <h3 className="font-mono text-xs uppercase tracking-[0.3em] text-primary">{editingWeeklyId ? "Edit Recurring Quest" : "New Recurring Quest"}</h3>
             <input autoFocus required className={inputCls} placeholder="Quest name" value={name} onChange={(event) => setName(event.target.value)} />
             <textarea className={`${inputCls} min-h-20 py-2`} placeholder="Description (optional)" value={description} onChange={(event) => setDescription(event.target.value)} />
             <BaseDifficultyPicker value={baseDifficulty} onChange={setBaseDifficulty} playerLevel={state.level} />
@@ -147,7 +102,7 @@ export function QuestsTab() {
             </label>
             <SkillPicker skills={state.skills} value={skillIds} onChange={setSkillIds} />
             <label className="block font-mono text-xs text-muted-foreground">Reminder (optional)<input type="time" className={inputCls} value={reminder} onChange={(event) => setReminder(event.target.value)} /></label>
-            <div className="flex gap-2"><SysButton type="submit" className="flex-1">{editingId || editingWeeklyId ? "Save Changes" : "Create Daily Quest"}</SysButton><SysButton type="button" variant="ghost" onClick={closeEditor}>Cancel</SysButton></div>
+            <div className="flex gap-2"><SysButton type="submit" className="flex-1">{editingWeeklyId ? "Save Changes" : "Create Recurring Quest"}</SysButton><SysButton type="button" variant="ghost" onClick={closeEditor}>Cancel</SysButton></div>
           </form>
         </div>,
         document.body,

@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 
 const TABS = [
   { key: "status", label: "Status", icon: User },
-  { key: "quests", label: "Daily Quests", icon: Hexagon },
+  { key: "quests", label: "Today's target", icon: Hexagon },
   { key: "weekly", label: "Recurring", icon: CalendarDays },
   { key: "todo", label: "Quests", icon: ListChecks },
   { key: "gates", label: "Projects", icon: FolderKanban },
@@ -88,9 +88,7 @@ function Shell() {
   const [sounds, setSounds] = useState(true);
   const [settings, setSettings] = useState(false);
   const rank = rankOf(state.level);
-  const remainingToday =
-    state.dailyQuests.filter((quest) => quest.doneDate !== state.lastDay).length +
-    state.weeklyQuests.filter((quest) => isWeeklyQuestScheduled(quest, state.lastDay) && !quest.doneDates.includes(state.lastDay)).length;
+  const remainingToday = state.weeklyQuests.filter((quest) => isWeeklyQuestScheduled(quest, state.lastDay) && !quest.doneDates.includes(state.lastDay)).length;
   const remainingTodoTasks = state.todos.filter((task) => !task.done && task.due === state.lastDay).length;
 
   useEffect(() => {
@@ -123,7 +121,7 @@ function Shell() {
           {TABS.map((t) => {
             const on = tab === t.key;
             const badgeCount = t.key === "quests" ? remainingToday : t.key === "todo" ? remainingTodoTasks : null;
-            const accessibleLabel = t.key === "quests" ? `Daily Quests, ${remainingToday} quests left today` : t.key === "todo" ? `Quests, ${remainingTodoTasks} quests due today` : t.label;
+            const accessibleLabel = t.key === "quests" ? `Today's target, ${remainingToday} quests left today` : t.key === "todo" ? `Quests, ${remainingTodoTasks} quests due today` : t.label;
             return (
               <SysButton variant="ghost" aria-current={on ? "page" : undefined} aria-label={accessibleLabel} key={t.key} onClick={() => { buzz(8); setTab(t.key); }}
                 className={cn("relative flex h-16 flex-col items-center justify-center gap-1 font-mono text-[10px] uppercase tracking-wider transition", on ? "text-primary" : "text-muted-foreground")}>
