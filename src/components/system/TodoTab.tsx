@@ -6,7 +6,6 @@ import { playSound } from "@/lib/sound";
 import { baseDifficultyForDiff, completeTodo, DIFFS, moveItem, questManaCost, RANKS, resolveDifficulty, startTodo, useLabHelp, today, uid, type Attr, type BaseDifficulty, type CyberSkill, type TodoReward } from "@/lib/system";
 import { AddIconButton, BaseDifficultyPicker, DiffBadge, ItemOptionsMenu, Panel, SkillPicker, SysButton, inputCls } from "./ui";
 import { cn } from "@/lib/utils";
-import { QuestInfoDialog } from "./QuestInfoDialog";
 
 export function TodoTab() {
   const { state, act } = useSystem();
@@ -24,7 +23,6 @@ export function TodoTab() {
   const [rewardDescription, setRewardDescription] = useState("");
   const [open, setOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [activeQuestId, setActiveQuestId] = useState<string | null>(null);
   const potionRewardAllowed = baseDifficulty === "Hard" || baseDifficulty === "Very Hard";
   const list = state.todos
     .filter((t) => filter === "today" ? !t.due || t.due === state.lastDay : !t.done)
@@ -67,14 +65,11 @@ export function TodoTab() {
     buzz();
     if (!current.startedAt) {
       act((s, alerts) => { startTodo(s, id, alerts); });
-      setActiveQuestId(id);
     } else {
       playSound("done");
       act((s, alerts) => completeTodo(s, id, alerts));
     }
   };
-
-  const activeQuest = state.todos.find((task) => task.id === activeQuestId);
 
   return (
     <div className="space-y-4">
@@ -97,12 +92,13 @@ export function TodoTab() {
               <li key={t.id} className="flex items-center gap-3 border-b border-border/40 pb-2">
                 <button onClick={() => complete(t.id)} aria-label={t.done ? `Completed ${t.name}` : t.startedAt ? `Clear quest ${t.name}` : `Start quest ${t.name}`}
                   className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-md border", t.done ? "border-success bg-success/20 text-success" : "border-primary/60")}>
-                  {t.done ? <Check className="h-5 w-5" /> : t.startedAt ? <Check className="h-5 w-5" /> : <span className="text-[9px] font-bold">{questManaCost(t.diff, t.skillIds?.length || (t.skillId ? 1 : 0))}MP</span>}
+                  {(t.done || t.startedAt) && <Check className="h-5 w-5" />}
                 </button>
                 <div className="min-w-0 flex-1 pr-3">
                   <p className={cn("flex items-center gap-1 text-sm leading-tight", t.done && "text-muted-foreground line-through")}>
                     {t.name}
                   </p>
+                  <p className="font-mono text-[10px] text-muted-foreground">({questManaCost(t.diff, t.skillIds?.length || (t.skillId ? 1 : 0))}) MP</p>
                   {t.description && <p className="text-xs text-muted-foreground">{t.description}</p>}
                   {t.focusMinutes && <p className="font-mono text-[9px] leading-tight text-muted-foreground">Focus: {t.focusMinutes} min</p>}
                   {t.startedAt && !t.done && <button type="button" className="mt-1 font-mono text-[9px] uppercase text-destructive" onClick={() => act((s, alerts) => useLabHelp(s, t.id, alerts))}>Get help · HP cost</button>}
@@ -154,12 +150,6 @@ export function TodoTab() {
         </div>,
         document.body,
       )}
-      <QuestInfoDialog quest={activeQuest?.startedAt && !activeQuest.done ? activeQuest : null} kind="To-Do Quest" onClose={() => setActiveQuestId(null)} onComplete={() => {
-        if (activeQuestId) complete(activeQuestId);
-        setActiveQuestId(null);
-      }} onHelp={() => {
-        if (activeQuestId) act((s, alerts) => useLabHelp(s, activeQuestId, alerts));
-      }} />
     </div>
   );
 }

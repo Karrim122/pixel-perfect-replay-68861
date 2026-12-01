@@ -16,7 +16,7 @@ const TABS = [
   { key: "status", label: "Status", icon: User },
   { key: "quests", label: "Daily Quests", icon: Hexagon },
   { key: "weekly", label: "Recurring", icon: CalendarDays },
-  { key: "todo", label: "To-Do", icon: ListChecks },
+  { key: "todo", label: "Quests", icon: ListChecks },
   { key: "gates", label: "Projects", icon: FolderKanban },
 ] as const;
 type Tab = (typeof TABS)[number]["key"];
@@ -123,7 +123,7 @@ function Shell() {
           {TABS.map((t) => {
             const on = tab === t.key;
             const badgeCount = t.key === "quests" ? remainingToday : t.key === "todo" ? remainingTodoTasks : null;
-            const accessibleLabel = t.key === "quests" ? `Daily Quests, ${remainingToday} quests left today` : t.key === "todo" ? `To-Do, ${remainingTodoTasks} quests due today` : t.label;
+            const accessibleLabel = t.key === "quests" ? `Daily Quests, ${remainingToday} quests left today` : t.key === "todo" ? `Quests, ${remainingTodoTasks} quests due today` : t.label;
             return (
               <SysButton variant="ghost" aria-current={on ? "page" : undefined} aria-label={accessibleLabel} key={t.key} onClick={() => { buzz(8); setTab(t.key); }}
                 className={cn("relative flex h-16 flex-col items-center justify-center gap-1 font-mono text-[10px] uppercase tracking-wider transition", on ? "text-primary" : "text-muted-foreground")}>

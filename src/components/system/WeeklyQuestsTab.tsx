@@ -6,7 +6,6 @@ import { baseDifficultyForDiff, completeWeeklyQuest, isWeeklyQuestScheduled, mov
 import { playSound } from "@/lib/sound";
 import { AddIconButton, BaseDifficultyPicker, DiffBadge, ItemOptionsMenu, Panel, SkillPicker, SysButton, inputCls } from "./ui";
 import { cn } from "@/lib/utils";
-import { QuestInfoDialog } from "./QuestInfoDialog";
 
 const WEEKDAYS = [
   { value: 6, label: "Saturday" }, { value: 0, label: "Sunday" }, { value: 1, label: "Monday" },
@@ -32,7 +31,6 @@ export function WeeklyQuestsTab() {
   const [reminder, setReminder] = useState("");
   const [skillIds, setSkillIds] = useState<CyberSkill[]>(["security"]);
   const [focusMinutes, setFocusMinutes] = useState("");
-  const [activeQuest, setActiveQuest] = useState<{ id: string; date: string } | null>(null);
 
   const closeEditor = () => {
     setOpen(false); setEditingId(null); setName(""); setDescription(""); setBaseDifficulty("Easy");
@@ -66,13 +64,10 @@ export function WeeklyQuestsTab() {
     const quest = state.weeklyQuests.find((item) => item.id === id);
     if (!done && quest && !quest.startedAt) {
       act((s, alerts) => startWeeklyQuest(s, id, alerts));
-      setActiveQuest({ id, date });
       return;
     }
     act((s, alerts) => done ? uncompleteWeeklyQuest(s, id, date) : completeWeeklyQuest(s, id, alerts, date));
   };
-
-  const activeQuestInfo = state.weeklyQuests.find((quest) => quest.id === activeQuest?.id);
 
   const toggleDay = (day: number) => setDaysOfWeek((selected) => selected.includes(day) ? selected.filter((value) => value !== day) : [...selected, day]);
 
@@ -95,10 +90,11 @@ export function WeeklyQuestsTab() {
                     <li key={quest.id} className="flex items-center gap-2 border-b border-border/40 pb-3">
                       <button type="button" role="checkbox" aria-checked={done} onClick={() => toggleComplete(quest.id, done, date)} aria-label={done ? `Unmark ${quest.name} as complete for ${date}` : quest.startedAt ? `Clear quest ${quest.name}` : `Start quest ${quest.name}`}
                         className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-md border disabled:cursor-default", done ? "border-success bg-success/20 text-success" : "border-primary/60 text-primary")}>
-                        {done ? <Check className="h-4 w-4" /> : !quest.startedAt && <span className="text-[8px] font-bold">{questManaCost(quest.diff, quest.skillIds?.length || (quest.skillId ? 1 : 0))}MP</span>}
+                        {done && <Check className="h-4 w-4" />}
                       </button>
                       <div className="min-w-0 flex-1 pr-3">
                         <p className={cn("truncate text-base", done && "text-muted-foreground line-through")}>{quest.name}</p>
+                        <p className="font-mono text-[10px] text-muted-foreground">({questManaCost(quest.diff, quest.skillIds?.length || (quest.skillId ? 1 : 0))}) MP</p>
                         {quest.description && <p className="text-xs text-muted-foreground">{quest.description}</p>}
                         {quest.startedAt && !done && <button type="button" className="mt-1 font-mono text-[9px] uppercase text-destructive" onClick={() => act((s, alerts) => useLabHelp(s, quest.id, alerts))}>Get help · HP cost</button>}
                       </div>
@@ -143,12 +139,6 @@ export function WeeklyQuestsTab() {
         </div>,
         document.body,
       )}
-      <QuestInfoDialog quest={activeQuestInfo?.startedAt ? activeQuestInfo : null} kind="Weekly Quest" onClose={() => setActiveQuest(null)} onComplete={() => {
-        if (activeQuest) { buzz(); playSound("done"); act((s, alerts) => completeWeeklyQuest(s, activeQuest.id, alerts, activeQuest.date)); }
-        setActiveQuest(null);
-      }} onHelp={() => {
-        if (activeQuest) act((s, alerts) => useLabHelp(s, activeQuest.id, alerts));
-      }} />
     </div>
   );
 }
