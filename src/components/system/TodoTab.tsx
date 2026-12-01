@@ -98,7 +98,7 @@ export function TodoTab() {
                   <p className={cn("flex items-center gap-1 text-sm leading-tight", t.done && "text-muted-foreground line-through")}>
                     {t.name}
                   </p>
-                  <p className="font-mono text-[10px] text-muted-foreground">({questManaCost(t.diff, t.skillIds?.length || (t.skillId ? 1 : 0))}) MP</p>
+                  <p className="font-mono text-[10px] text-muted-foreground">{questManaCost(t.diff, t.skillIds?.length || (t.skillId ? 1 : 0))} MP</p>
                   {t.description && <p className="text-xs text-muted-foreground">{t.description}</p>}
                   {t.focusMinutes && <p className="font-mono text-[9px] leading-tight text-muted-foreground">Focus: {t.focusMinutes} min</p>}
                   {t.startedAt && !t.done && <button type="button" className="mt-1 font-mono text-[9px] uppercase text-destructive" onClick={() => act((s, alerts) => useLabHelp(s, t.id, alerts))}>Get help · HP cost</button>}

@@ -72,7 +72,7 @@ export function QuestsTab() {
                   </button>
                   <div className="min-w-0 flex-1 pr-3">
                     <p className={cn("text-lg leading-tight", done && "text-muted-foreground line-through")}>{quest.name}</p>
-                    <p className="font-mono text-[10px] text-muted-foreground">({questManaCost(quest.diff, quest.skillIds?.length || (quest.skillId ? 1 : 0))}) MP</p>
+                    <p className="font-mono text-[10px] text-muted-foreground">{questManaCost(quest.diff, quest.skillIds?.length || (quest.skillId ? 1 : 0))} MP</p>
                     {quest.description && <p className="text-xs text-muted-foreground">{quest.description}</p>}
                     {quest.startedAt && !done && <button type="button" className="mt-1 font-mono text-[9px] uppercase text-destructive" onClick={() => act((s, alerts) => useLabHelp(s, quest.id, alerts))}>Get help · HP cost</button>}
                   </div>
